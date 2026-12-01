@@ -4,7 +4,7 @@ import { Pressable, Switch, View } from "react-native";
 import { validateParent, type ParentError } from "@/domain/categoryTree";
 import type { Category } from "@/data/repositories/categories";
 import { asIconName, CATEGORY_ICON_PRESETS } from "@/features/categories/presets";
-import { Button, Chip, Icon, Input, Notice, SegmentedControl, Text } from "@/ui/primitives";
+import { Button, Icon, Input, Notice, SegmentedControl, Select, Text } from "@/ui/primitives";
 import { useTokens } from "@/ui/tokens";
 
 export interface CategoryFormValues {
@@ -22,6 +22,10 @@ const PARENT_ERRORS: Record<ParentError, string> = {
   CATEGORY_KIND_MISMATCH: "La categoría y su padre tienen que ser del mismo tipo.",
   CATEGORY_SELF_PARENT: "Una categoría no puede ser su propio padre.",
 };
+
+/** Valor de "Ninguna" en el dropdown de padre (`Select` solo maneja strings;
+ * un UUIDv7 nunca choca con él). */
+const NO_PARENT = "__none__";
 
 export interface CategoryFormProps {
   /** Categorías vigentes, para elegir padre y validar. */
@@ -97,22 +101,15 @@ export function CategoryForm({
         />
       ) : null}
 
-      <View style={{ gap: spacing[2] }}>
-        <Text variant="caption" color="secondary">
-          CATEGORÍA PADRE
-        </Text>
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing[2] }}>
-          <Chip label="Ninguna" selected={values.parentId === null} onPress={() => set("parentId", null)} />
-          {roots.map((c) => (
-            <Chip
-              key={c.id}
-              label={c.name}
-              selected={values.parentId === c.id}
-              onPress={() => set("parentId", c.id)}
-            />
-          ))}
-        </View>
-      </View>
+      <Select
+        label="Categoría padre"
+        value={values.parentId ?? NO_PARENT}
+        options={[
+          { value: NO_PARENT, label: "Ninguna" },
+          ...roots.map((c) => ({ value: c.id, label: c.name })),
+        ]}
+        onChange={(v) => set("parentId", v === NO_PARENT ? null : v)}
+      />
 
       <View style={{ gap: spacing[2] }}>
         <Text variant="caption" color="secondary">

@@ -22,14 +22,17 @@ import {
   ScreenHeader,
   ScreenState,
   SectionHeader,
+  Select,
 } from "@/ui/primitives";
 import { useTokens } from "@/ui/tokens";
 
-const KIND_FILTERS: { value: TransactionFilters["kind"]; label: string }[] = [
-  { value: undefined, label: "Todos" },
+/** Valor de "Todos" en el dropdown (`Select` solo maneja strings). */
+const ALL_KINDS = "all";
+const KIND_FILTERS: { value: NonNullable<TransactionFilters["kind"]> | typeof ALL_KINDS; label: string }[] = [
+  { value: ALL_KINDS, label: "Todos" },
   { value: "expense", label: "Gastos" },
   { value: "income", label: "Ingresos" },
-  { value: "transfer", label: "Transfer." },
+  { value: "transfer", label: "Transferencias" },
 ];
 
 const PAGE_SIZE = 100;
@@ -169,19 +172,15 @@ export default function TransactionsScreen() {
           placeholder="Buscar"
           returnKeyType="search"
         />
-        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing[2] }}>
-          {KIND_FILTERS.map((f) => (
-            <Chip
-              key={f.label}
-              label={f.label}
-              selected={kind === f.value}
-              onPress={() => {
-                setKind(f.value);
-                resetPaging();
-              }}
-            />
-          ))}
-        </View>
+        <Select
+          label="Tipo"
+          value={kind ?? ALL_KINDS}
+          options={KIND_FILTERS}
+          onChange={(v) => {
+            setKind(v === ALL_KINDS ? undefined : v);
+            resetPaging();
+          }}
+        />
         {categoryFilter ? (
           <Chip
             label={`Categoría: ${categoryFilter.name} ✕`}

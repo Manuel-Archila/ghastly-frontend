@@ -12,7 +12,6 @@ import { categoryColorFor } from "@/lib/categoryColor";
 import { Money } from "@/domain/money";
 import { formatMonthLabel, todayIso } from "@/lib/dates";
 import {
-  Chip,
   Dot,
   FadeIn,
   ListItem,
@@ -20,6 +19,7 @@ import {
   MonthSwitcher,
   Screen,
   ScreenState,
+  Select,
   Skeleton,
   Text,
 } from "@/ui/primitives";
@@ -78,10 +78,15 @@ export default function ReportsCategoriesScreen() {
       </View>
 
       <ScrollView contentContainerStyle={{ gap: spacing[4], paddingBottom: spacing[8] }}>
-        <View style={{ flexDirection: "row", gap: spacing[2] }}>
-          <Chip label="Gasto" selected={kind === "expense"} onPress={() => setKind("expense")} />
-          <Chip label="Ingreso" selected={kind === "income"} onPress={() => setKind("income")} />
-        </View>
+        <Select
+          label="Tipo"
+          value={kind}
+          options={[
+            { value: "expense", label: "Gasto" },
+            { value: "income", label: "Ingreso" },
+          ]}
+          onChange={setKind}
+        />
 
         <MonthSwitcher
           label={formatMonthLabel(month)}

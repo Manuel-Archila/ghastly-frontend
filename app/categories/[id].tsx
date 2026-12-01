@@ -18,12 +18,11 @@ import { triggerSync } from "@/features/sync/sync-manager";
 import { confirmDestructive } from "@/ui/confirm";
 import {
   Button,
-  Chip,
-  ChipGroup,
   Notice,
   Screen,
   ScrollScreen,
   SectionHeader,
+  Select,
   Text,
 } from "@/ui/primitives";
 import { useTokens } from "@/ui/tokens";
@@ -207,16 +206,13 @@ export default function EditCategoryScreen() {
             Mueve todos los movimientos y suma el monto de presupuesto a la categoría destino.
             Necesita conexión.
           </Text>
-          <ChipGroup>
-            {mergeTargets.map((c) => (
-              <Chip
-                key={c.id}
-                label={c.name}
-                selected={mergeInto === c.id}
-                onPress={() => setMergeInto(mergeInto === c.id ? null : c.id)}
-              />
-            ))}
-          </ChipGroup>
+          <Select
+            label="Categoría destino"
+            placeholder="Elegí la categoría destino"
+            value={mergeInto}
+            options={mergeTargets.map((c) => ({ value: c.id, label: c.name }))}
+            onChange={setMergeInto}
+          />
           <Button
             label="Fusionar"
             variant="secondary"

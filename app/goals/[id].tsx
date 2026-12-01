@@ -109,11 +109,11 @@ export default function GoalDetailScreen() {
         />
         {goal.linkedAccountId ? (
           <Select
- label="Desde la cuenta"
- value={fromId}
- options={accounts.map((a) => ({ value: a.id, label: accountLabel(a) }))}
- onChange={setFromId}
- />
+            label="Desde la cuenta"
+            value={fromId}
+            options={accounts.map((a) => ({ value: a.id, label: accountLabel(a) }))}
+            onChange={setFromId}
+          />
         ) : null}
         {error ? <Notice tone="danger" text={error} /> : null}
         <Button label={busy ? "Aportando…" : "Aportar"} onPress={onContribute} disabled={busy} />

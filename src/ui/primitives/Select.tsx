@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import {
+  Keyboard,
   Modal,
   Pressable,
   ScrollView,
@@ -12,31 +13,31 @@ import { Icon } from "@/ui/primitives/Icon";
 import { Input } from "@/ui/primitives/Input";
 import { ListItem } from "@/ui/primitives/ListItem";
 import { Text } from "@/ui/primitives/Text";
+import {
+  filterOptions,
+  isSearchable,
+  sheetGeometry,
+} from "@/ui/primitives/select-layout";
 import { useTokens } from "@/ui/tokens";
+import { useKeyboardHeight } from "@/ui/useKeyboardHeight";
 
-export interface SelectOption {
-  value: string;
+export interface SelectOption<T extends string = string> {
+  value: T;
   label: string;
   /** Subcategoría: se indenta bajo su padre en la lista (árbol de 2 niveles,
    * mismo criterio que `domain/categoryTree.ts::flattenTree`). */
   depth?: 0 | 1;
 }
 
-export interface SelectProps {
+export interface SelectProps<T extends string = string> {
   label?: string;
-  value: string | null;
-  options: SelectOption[];
-  onChange: (value: string) => void;
+  value: T | null;
+  options: SelectOption<T>[];
+  onChange: (value: T) => void;
   placeholder?: string;
   /** Qué mostrar en el botón cuando no hay ninguna opción para elegir. */
   emptyMessage?: string;
 }
-
-const SEARCH_THRESHOLD = 6;
-/** Proporción de la pantalla que ocupa la hoja de una lista con buscador. */
-const SEARCHABLE_SHEET_RATIO = 0.5;
-/** Proporción máxima de la hoja de una lista corta (sin buscador). */
-const SHORT_SHEET_MAX_RATIO = 0.7;
 
 /**
  * Selector tipo dropdown: un botón compacto que muestra lo elegido y, al
@@ -45,30 +46,43 @@ const SHORT_SHEET_MAX_RATIO = 0.7;
  * (y, en captura rápida, antes ni dejaba elegir una que no estuviera entre
  * las 6 más usadas). Con buscador cuando hay más de 6 opciones.
  */
-export function Select({
+export function Select<T extends string = string>({
   label,
   value,
   options,
   onChange,
   placeholder = "Elegí una opción",
   emptyMessage,
-}: SelectProps) {
+}: SelectProps<T>) {
   const { spacing, colors, radii, minTouchTarget, iconSize, stroke } =
     useTokens();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const { height: windowHeight } = useWindowDimensions();
   const insets = useSafeAreaInsets();
+  const keyboardHeight = useKeyboardHeight(open);
 
   const selected = options.find((o) => o.value === value);
-  const searchable = options.length > SEARCH_THRESHOLD;
+  const searchable = isSearchable(options.length);
   const hasChildren = options.some((o) => o.depth === 1);
 
-  const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return options;
-    return options.filter((o) => o.label.toLowerCase().includes(q));
-  }, [options, query]);
+  const filtered = useMemo(() => filterOptions(options, query), [options, query]);
+  const sheet = sheetGeometry({
+    windowHeight,
+    insetTop: insets.top,
+    insetBottom: insets.bottom,
+    keyboardHeight,
+    gutter: spacing[4],
+    searchable,
+  });
+
+  function openSheet() {
+    if (options.length === 0) return;
+    // Sin buscador no hace falta teclado: si un campo del formulario lo tenía
+    // abierto, se cierra para que no quede encima de la tarjeta.
+    if (!searchable) Keyboard.dismiss();
+    setOpen(true);
+  }
 
   function close() {
     setOpen(false);
@@ -89,7 +103,7 @@ export function Select({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label ? `${label}, ${triggerLabel}` : triggerLabel}
-        onPress={() => options.length > 0 && setOpen(true)}
+        onPress={openSheet}
         disabled={options.length === 0}
         style={({ pressed }) => ({
           minHeight: minTouchTarget,
@@ -122,18 +136,20 @@ export function Select({
         onRequestClose={close}
       >
         {/*
-          Con buscador la hoja se ancla ARRIBA y con alto fijo: el teclado se abre
-          debajo y nunca la tapa, sin depender de medirlo (en Android el comportamiento
-          del teclado dentro de una Modal varía). Alto fijo y no solo `maxHeight`:
-          así la lista (`flex: 1`) siempre tiene un alto definido y hace scroll.
-          Sin buscador es una hoja corta pegada abajo.
+          Todos los dropdowns abren igual: una tarjeta anclada ARRIBA, cuyo alto
+          recorta `sheetGeometry` para terminar antes del teclado (medido con
+          `useKeyboardHeight`; sin medida, la mitad de la pantalla). Con buscador
+          el alto es fijo y no solo `maxHeight`: así la lista (`flex: 1`) siempre
+          tiene un alto definido y hace scroll. Sin buscador la tarjeta se ajusta
+          al contenido, con el mismo tope. Las dos garantías tienen tests en
+          `select-layout.test.ts`.
         */}
         <View
           style={{
             flex: 1,
-            justifyContent: searchable ? "flex-start" : "flex-end",
-            paddingTop: searchable ? insets.top + spacing[4] : 0,
-            paddingHorizontal: searchable ? spacing[4] : 0,
+            justifyContent: "flex-start",
+            paddingTop: sheet.top,
+            paddingHorizontal: spacing[4],
           }}
         >
           <Pressable
@@ -150,18 +166,9 @@ export function Select({
           />
           <View
             style={{
-              ...(searchable
-                ? {
-                    height: windowHeight * SEARCHABLE_SHEET_RATIO,
-                    borderRadius: radii.lg,
-                    paddingBottom: spacing[2],
-                  }
-                : {
-                    maxHeight: windowHeight * SHORT_SHEET_MAX_RATIO,
-                    borderTopLeftRadius: radii.lg,
-                    borderTopRightRadius: radii.lg,
-                    paddingBottom: spacing[6],
-                  }),
+              ...sheet.sizeStyle,
+              borderRadius: radii.lg,
+              paddingBottom: spacing[2],
               backgroundColor: colors.bg.elevated,
               paddingTop: spacing[3],
             }}

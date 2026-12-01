@@ -18,7 +18,17 @@ import { parseCentsFromInput, Money } from "@/domain/money";
 import { nestByParent } from "@/features/budget/nest";
 import { removeBudgetItemWithUndo } from "@/features/budget/remove-with-undo";
 import { triggerSync } from "@/features/sync/sync-manager";
-import { Button, Chip, Icon, Input, Notice, Screen, SectionHeader, Text } from "@/ui/primitives";
+import {
+  Button,
+  Icon,
+  Input,
+  Notice,
+  Screen,
+  SectionHeader,
+  Select,
+  Text,
+  type SelectOption,
+} from "@/ui/primitives";
 import { useTokens } from "@/ui/tokens";
 
 /** Fila del editor: un ítem existente (`itemId`) o uno recién agregado. */
@@ -104,6 +114,26 @@ export default function BudgetEditScreen() {
     }
     return groups.filter((g) => g.options.length > 0);
   }, [categories, rows]);
+
+  // Las mismas, como opciones del dropdown. Si el padre ya está en el
+  // presupuesto, sus subcategorías libres suben a primer nivel con el nombre
+  // del padre para no perder el contexto.
+  const addOptions = useMemo(() => {
+    const out: SelectOption[] = [];
+    for (const { root, options } of available) {
+      const rootFree = options.some((c) => c.id === root.id);
+      for (const c of options) {
+        if (c.id === root.id) {
+          out.push({ value: c.id, label: options.length > 1 ? `${c.name} (todo)` : c.name, depth: 0 });
+        } else if (rootFree) {
+          out.push({ value: c.id, label: c.name, depth: 1 });
+        } else {
+          out.push({ value: c.id, label: `${root.name} · ${c.name}`, depth: 0 });
+        }
+      }
+    }
+    return out;
+  }, [available]);
 
   function addRow(categoryId: string) {
     setError(null);
@@ -273,23 +303,13 @@ export default function BudgetEditScreen() {
               Ya están todas las categorías de gasto en el presupuesto.
             </Text>
           ) : (
-            available.map(({ root, options }) => (
-              <View key={root.id} style={{ gap: spacing[2] }}>
-                <Text variant="caption" color="tertiary">
-                  {root.name}
-                </Text>
-                <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing[2] }}>
-                  {options.map((c) => (
-                    <Chip
-                      key={c.id}
-                      label={c.parentId ? c.name : options.length > 1 ? `${c.name} (todo)` : c.name}
-                      accessibilityLabel={`Agregar ${c.name}`}
-                      onPress={() => addRow(c.id)}
-                    />
-                  ))}
-                </View>
-              </View>
-            ))
+            <Select
+              label="Categoría"
+              placeholder="Elegí una categoría para agregar"
+              value={null}
+              options={addOptions}
+              onChange={addRow}
+            />
           )}
           {categories.length > 0 ? (
             <Button

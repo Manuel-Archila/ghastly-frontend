@@ -5,8 +5,11 @@ import { createGoal } from "@/data/api/commitments";
 import { errorMessageFor } from "@/data/api/error-messages";
 import { listAccounts, type Account } from "@/data/repositories/accounts";
 import { parseCentsFromInput } from "@/domain/money";
-import { Chip, ChipGroup, FormScreen, Input } from "@/ui/primitives";
+import { FormScreen, Input, Select, Text } from "@/ui/primitives";
 import { accountLabel } from "@/features/accounts/account-label";
+
+/** Valor de "Ninguna" en el dropdown (`Select` solo maneja strings). */
+const NO_ACCOUNT = "__none__";
 
 export default function NewGoalScreen() {
   const router = useRouter();
@@ -48,16 +51,18 @@ export default function NewGoalScreen() {
         <Input label="Nombre" value={name} onChangeText={setName} placeholder="Fondo de emergencia" />
         <Input label="Objetivo" value={target} onChangeText={setTarget} keyboardType="decimal-pad" />
 
-        <ChipGroup label="Cuenta enlazada (opcional — los aportes serán transferencias reales)">
-          {accounts.map((a) => (
-            <Chip
-              key={a.id}
-              label={accountLabel(a)}
-              selected={linkedId === a.id}
-              onPress={() => setLinkedId(linkedId === a.id ? null : a.id)}
-            />
-          ))}
-        </ChipGroup>
+        <Select
+          label="Cuenta enlazada (opcional)"
+          value={linkedId ?? NO_ACCOUNT}
+          options={[
+            { value: NO_ACCOUNT, label: "Ninguna" },
+            ...accounts.map((a) => ({ value: a.id, label: accountLabel(a) })),
+          ]}
+          onChange={(v) => setLinkedId(v === NO_ACCOUNT ? null : v)}
+        />
+        <Text variant="caption" color="secondary">
+          Con una cuenta enlazada, los aportes serán transferencias reales.
+        </Text>
       </FormScreen>
     </>
   );

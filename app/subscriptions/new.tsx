@@ -103,11 +103,12 @@ export default function NewSubscriptionScreen() {
           placeholder="0.00"
         />
 
-        <ChipGroup label="Frecuencia">
-          {FREQUENCIES.map((f) => (
-            <Chip key={f} label={frequencyLabel(f)} selected={frequency === f} onPress={() => setFrequency(f)} />
-          ))}
-        </ChipGroup>
+        <Select
+          label="Frecuencia"
+          value={frequency}
+          options={FREQUENCIES.map((f) => ({ value: f, label: frequencyLabel(f) }))}
+          onChange={setFrequency}
+        />
 
         <DateField label="Próximo cobro" value={nextDueDate} onChange={setNextDueDate} />
         <ChipGroup>

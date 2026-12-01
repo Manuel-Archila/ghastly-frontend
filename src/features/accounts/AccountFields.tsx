@@ -1,6 +1,6 @@
-import { View } from "react-native";
+import { Switch, View } from "react-native";
 
-import { Chip, ChipGroup, Input, Text } from "@/ui/primitives";
+import { Input, Select, Text } from "@/ui/primitives";
 import { useTokens } from "@/ui/tokens";
 
 import {
@@ -35,28 +35,22 @@ export function AccountFields({
         placeholder="BAC Monetaria"
       />
 
-      <ChipGroup label="Tipo">
-        {ACCOUNT_TYPES.map((t) => (
-          <Chip
-            key={t.value}
-            label={t.label}
-            selected={draft.type === t.value}
-            onPress={() => onChange({ type: t.value })}
-          />
-        ))}
-      </ChipGroup>
+      <Select
+        label="Tipo"
+        value={draft.type}
+        options={ACCOUNT_TYPES}
+        onChange={(type) => onChange({ type })}
+      />
 
-      <ChipGroup label="Moneda">
-        {ACCOUNT_CURRENCIES.map((c) => (
-          <Chip
-            key={c}
-            label={c}
-            selected={draft.currency === c}
-            // Un segundo saldo en dólares solo tiene sentido desde una cuenta en quetzales.
-            onPress={() => onChange({ currency: c, ...(c === "USD" ? { alsoInDollars: false } : {}) })}
-          />
-        ))}
-      </ChipGroup>
+      <Select
+        label="Moneda"
+        value={draft.currency}
+        options={ACCOUNT_CURRENCIES.map((c) => ({ value: c, label: c }))}
+        // Un segundo saldo en dólares solo tiene sentido desde una cuenta en quetzales.
+        onChange={(currency) =>
+          onChange({ currency, ...(currency === "USD" ? { alsoInDollars: false } : {}) })
+        }
+      />
 
       <Input
         label={`Saldo actual (${draft.currency})`}
@@ -112,13 +106,17 @@ export function AccountFields({
 
           {canAddDollarBalance(draft) ? (
             <View style={{ gap: spacing[3] }}>
-              <ChipGroup label="Gastos en dólares">
-                <Chip
-                  label="También tiene saldo en dólares"
-                  selected={draft.alsoInDollars}
-                  onPress={() => onChange({ alsoInDollars: !draft.alsoInDollars })}
+              <View
+                style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}
+              >
+                <Text variant="body" style={{ flex: 1, paddingRight: spacing[3] }}>
+                  También tiene saldo en dólares
+                </Text>
+                <Switch
+                  value={draft.alsoInDollars}
+                  onValueChange={(alsoInDollars) => onChange({ alsoInDollars })}
                 />
-              </ChipGroup>
+              </View>
               {draft.alsoInDollars ? (
                 <>
                   <Text variant="caption" color="secondary">
